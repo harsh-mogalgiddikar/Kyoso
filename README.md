@@ -217,39 +217,44 @@ Fullscreen Code Editor showing `main.cpp` output alongside the collapsible **AI 
 
 ![Code editor with inline Groq AI Explanation panel](docs/screenshots/room-code-explain.png)
 
----
-
-## 8. AI Development Experience (Code0)
-
-The **Frigga Code0** VS Code extension (`frigga.code0`) was used alongside standard developer tools to index the Kyōsō repository graph and reason across client/server boundaries without losing sight of socket event contracts, route middleware, or unused legacy files. Having the indexed workspace context made it faster to trace data flow between `client/src/pages/Room.jsx`, `server/src/socket/socketHandler.js`, `client/src/services/api.js`, and `server/src/routes/aiRoutes.js` before editing code, and every change was verified independently with `node --check`, `npm --prefix client run build`, and live browser checks.
+### Demo Video
+- **Walkthrough Video:** _[Add demo video link here]_
 
 ---
 
-## 9. Specific Code0 Development Tasks
+## 8. AI Development Experience (CodeZero)
 
-### 1. Tracing `roomPresence` and `presence-view-change` across `socketHandler.js` and `Room.jsx`
-- **Task:** Keep Code and Whiteboard view switching independent per user while displaying each participant's active view badge and background activity dots.
-- **How Code0 Helped:** Located every `'view-change'` listener and emitter across `server/src/socket/socketHandler.js` and `client/src/pages/Room.jsx` so the forced room-wide view switch could be cleanly replaced with `roomPresence` + `presence-view-change`.
-- **Independent Verification:** Searched `server/src` and `client/src` to confirm zero remaining `'view-change'` references, ran `node --check server/src/socket/socketHandler.js`, and ran `npm --prefix client run build`.
-- **Final Outcome:** Users switch freely between Code and Whiteboard while background listeners stay active, avatar badges show each teammate's active surface, and unread dots / throttled toasts flag updates on the inactive view.
+- **Extension:** **CodeZero AI IDE** (`frigga.code0`) in VS Code
+- **Mode & Provider:** `asks first` (plan-before-edit) configured with Claude API keys
+- **Agents Used:** **Bug Hunter**, **Security Reviewer**, and **PR Reviewer**
+- **Workflow Boundary:** CodeZero was used for repository dependency-graph indexing, agent-based code review, security auditing, and final submission hygiene checks alongside earlier prototyping tools and independent verification (`node --check`, `npm --prefix client run build`, `git check-ignore`, and two-browser live testing).
 
-### 2. Inspecting the `fabric.EraserBrush` warning in `Whiteboard.jsx`
-- **Task:** Investigate the Vite build warning indicating `EraserBrush` is not exported from `node_modules/fabric/dist/index.min.mjs`.
-- **How Code0 Helped:** Pinpointed the import/instantiation site at `client/src/components/Whiteboard.jsx` and surfaced how the whiteboard tool state and `ToolBtn` styling connect to it.
-- **Independent Verification:** Confirmed the exact build warning output from `npm --prefix client run build` (`[IMPORT_IS_UNDEFINED] ... Whiteboard.jsx:92:36`).
-- **Final Outcome:** Documented as a known Fabric v7 compatibility warning to replace with a custom path-erase or composite destination-out stroke handler without disrupting existing draw/sync behavior.
+![CodeZero repository dependency graph](docs/screenshots/codezero-graph.png)
+*CodeZero Graph view indexing `client/` and `server/src/` module dependencies (45 nodes, 61 edges).*
 
-### 3. Auditing `aiRoutes.js` error handling (`503`, `429`, `504`, `400`)
-- **Task:** Verify that `POST /api/ai/explain` handles missing keys, invalid inputs, rate limits, and timeouts safely without leaking secrets to the client.
-- **How Code0 Helped:** Reviewed the JWT `protect` middleware integration, payload validation (`language` restricted to `'cpp'` / `'python'`), native `fetch` timeout `AbortController`, and status code mapping.
-- **Independent Verification:** Ran `node --check server/src/routes/aiRoutes.js`, searched `server/src` and `client/src` to verify `GROQ_API_KEY` appears only inside `server/src/routes/aiRoutes.js`, and verified the client build.
-- **Final Outcome:** Clean, predictable JSON error responses for `503` (missing/placeholder key), `400` (invalid language/empty input), `429` (Groq rate limit), and `504` (request timeout).
+---
 
-### 4. Auditing UI styling and unused files (`LiveBoardDemo.jsx`)
-- **Task:** Strip generic template styling (purple gradients, blur orbs, glowing shadows, eyebrow pills) and move the app to a flat matte `#0F1115` / `#161920` / `#262A34` / `#10B981` aesthetic.
-- **How Code0 Helped:** Mapped styling tokens and leftover violet hex references across `Home.jsx`, `landing/*`, `Dashboard.jsx`, `Room.jsx`, `Whiteboard.jsx`, `CodeEditor.jsx`, `Chat.jsx`, `Login.jsx`, and `Signup.jsx`, and flagged `LiveBoardDemo.jsx` as no longer imported.
-- **Independent Verification:** Ran string audits for removed violet hexes/gradient classes and confirmed `npm --prefix client run build` succeeded with zero new errors.
-- **Final Outcome:** Unified matte developer-tool aesthetic across landing, auth, dashboard, and room views with dark `:-webkit-autofill` overrides and `Space Grotesk` + `JetBrains Mono` typography.
+## 9. Specific CodeZero Development Tasks
+
+### 1. Bug Hunter — `Whiteboard.jsx` Brush/Erase & Theme-Sync Audit
+- **How CodeZero helped:** Indexed `client/src/components/Whiteboard.jsx` to audit drawing brush initialization, `fabric.EraserBrush` compatibility under Fabric v7, and how `toggle-theme` events synchronize dark/light canvas backgrounds across participants.
+- **Independent verification:** Confirmed the Vite build output warning at `Whiteboard.jsx:92:36` (`[IMPORT_IS_UNDEFINED] ... EraserBrush`) via `npm --prefix client run build` and verified light/dark whiteboard toggling across two browser windows.
+- **Final outcome:** Verified theme-sync and drawing/object-sync behavior remain intact, and documented the pre-existing `EraserBrush` Fabric v7 export warning under **Known Limitations**.
+
+### 2. Bug Hunter — `Room.jsx` + `socketHandler.js` Independent View & Presence-Sync Trace
+- **How CodeZero helped:** Traced Socket.IO event flow across `client/src/pages/Room.jsx` and `server/src/socket/socketHandler.js` to audit independent per-user view switching, `roomPresence` map updates on `join-room` / `leave-room` / `disconnecting`, and background `code-change` / whiteboard listeners.
+- **Independent verification:** Searched `server/src` and `client/src` to confirm zero forced `view-change` broadcasts remain, ran `node --check server/src/socket/socketHandler.js`, and tested two-browser sessions (`NQHUXB`) with one user on Code and one on Whiteboard.
+- **Final outcome:** Confirmed independent view switching, live avatar view badges (`Code` / `Whiteboard`), unread activity dots, and throttled background toast notifications work without forcing teammates to switch views.
+
+### 3. Security Reviewer — `aiRoutes.js` Auth Gating, Key Isolation & `.env` Hygiene
+- **How CodeZero helped:** Audited `server/src/routes/aiRoutes.js`, `server/src/middleware/authMiddleware.js`, `.env.example`, and `.gitignore` rules to verify JWT `protect` enforcement, server-side `GROQ_API_KEY` isolation, `503` / `429` / `504` / `400` status handling, and secret exclusion.
+- **Independent verification:** Ran `node --check server/src/routes/aiRoutes.js`, searched `client/src` and `server/src` to confirm `GROQ_API_KEY` is referenced only inside `server/src/routes/aiRoutes.js`, and verified `git check-ignore -v server/.env client/.env`.
+- **Final outcome:** Confirmed `POST /api/ai/explain` is JWT-protected, never leaks `GROQ_API_KEY` to `client/`, returns clean JSON errors for missing keys/rate limits/timeouts/bad input, and `.env` files are excluded from Git.
+
+### 4. PR Reviewer — Final Submission Readiness Check
+- **How CodeZero helped:** Reviewed the repository structure, `README.md` completeness, `.env.example` placeholders, `docs/screenshots/` assets, and the public repo state on [https://github.com/harsh-mogalgiddikar/Kyoso](https://github.com/harsh-mogalgiddikar/Kyoso).
+- **Independent verification:** Checked `git status -s`, `git ls-files` (verifying zero tracked `.env`, `node_modules/`, or `dist/` files), and visually verified `docs/screenshots/login.png` after blurring the email address.
+- **Final outcome:** Repository is clean, documented, and synced on `main` with all screenshots, environment templates, and CodeZero verification notes in place.
 
 ---
 
